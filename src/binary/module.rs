@@ -1,6 +1,6 @@
 use nom::{
     IResult,
-    bytes::complete::tag,
+    bytes::complete::{tag, take},
     number::complete::{le_u8, le_u32},
     sequence::pair,
 };
@@ -34,20 +34,37 @@ impl Module {
             ..Default::default()
         };
 
+        let mut remaining = input;
+
+        while !remaining.is_empty() {
+            match decode_section_header(remaining) {
+                Ok((input, (code, size))) => {
+                    let (rest, content) = take(size)(input)?;
+
+                    match code {
+                        _ => {}
+                    }
+
+                    remaining = rest
+                }
+                Err(e) => return Err(e),
+            }
+        }
+
         Ok((input, module))
     }
+}
 
-    fn decode_section_header(input: &[u8]) -> IResult<&[u8], (SectionCode, u32)> {
-        let (input, (code, size)) = pair(le_u8, leb128_u32)(input)?;
+fn decode_section_header(input: &[u8]) -> IResult<&[u8], (SectionCode, u32)> {
+    let (input, (code, size)) = pair(le_u8, leb128_u32)(input)?;
 
-        Ok((
-            input,
-            (
-                SectionCode::from_u8(code).expect("unexpected section code"),
-                size,
-            ),
-        ))
-    }
+    Ok((
+        input,
+        (
+            SectionCode::from_u8(code).expect("unexpected section code"),
+            size,
+        ),
+    ))
 }
 
 impl Default for Module {
