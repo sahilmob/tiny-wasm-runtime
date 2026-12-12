@@ -7,6 +7,6 @@ pub enum SectionCode {
     Function = 0x03,
     Memory = 0x04,
     Export = 0x05,
-    Code = 0x06,
-    Data = 0x07,
+    Code = 0x0a,
+    Data = 0x0b,
 }

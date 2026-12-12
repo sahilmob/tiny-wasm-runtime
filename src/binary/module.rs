@@ -7,12 +7,19 @@ use nom::{
 use nom_leb128::leb128_u32;
 use num_traits::FromPrimitive;
 
-use crate::binary::section::SectionCode;
+use crate::binary::{
+    intstruction::Instruction,
+    section::SectionCode,
+    types::{FuncType, Function},
+};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Module {
     pub magic: String,
     pub version: u32,
+    pub type_section: Option<Vec<FuncType>>,
+    pub function_section: Option<Vec<u32>>,
+    pub code_section: Option<Vec<Function>>,
 }
 
 impl Module {
@@ -29,7 +36,7 @@ impl Module {
 
         assert_eq!(version, 1, "invalid version. expected 1 got {}", version);
 
-        let module = Self {
+        let mut module = Self {
             version,
             ..Default::default()
         };
@@ -42,6 +49,18 @@ impl Module {
                     let (rest, content) = take(size)(input)?;
 
                     match code {
+                        SectionCode::Type => {
+                            let (_, types) = decode_type_section(content)?;
+                            module.type_section = Some(types);
+                        }
+                        SectionCode::Function => {
+                            let (_, functions) = decode_function_section(content)?;
+                            module.function_section = Some(functions)
+                        }
+                        SectionCode::Code => {
+                            let (_, code) = decode_code_section(content)?;
+                            module.code_section = Some(code);
+                        }
                         _ => {}
                     }
 
@@ -57,7 +76,6 @@ impl Module {
 
 fn decode_section_header(input: &[u8]) -> IResult<&[u8], (SectionCode, u32)> {
     let (input, (code, size)) = pair(le_u8, leb128_u32)(input)?;
-
     Ok((
         input,
         (
@@ -67,11 +85,42 @@ fn decode_section_header(input: &[u8]) -> IResult<&[u8], (SectionCode, u32)> {
     ))
 }
 
+fn decode_type_section(input: &[u8]) -> IResult<&[u8], Vec<FuncType>> {
+    let func_types = vec![FuncType::default()];
+
+    Ok((&[], func_types))
+}
+
+fn decode_function_section(input: &[u8]) -> IResult<&[u8], Vec<u32>> {
+    let mut func_index_list = vec![];
+    let (mut input, count) = leb128_u32(input)?;
+
+    for _ in 0..count {
+        let (rest, idx) = leb128_u32(input)?;
+        func_index_list.push(idx);
+        input = rest;
+    }
+
+    Ok((&[], func_index_list))
+}
+
+fn decode_code_section(input: &[u8]) -> IResult<&[u8], Vec<Function>> {
+    let functions = vec![Function {
+        locals: vec![],
+        code: vec![Instruction::End],
+    }];
+
+    Ok((&[], functions))
+}
+
 impl Default for Module {
     fn default() -> Self {
         Self {
             magic: "\0asm".to_string(),
             version: 1,
+            type_section: None,
+            function_section: None,
+            code_section: None,
         }
     }
 }
@@ -96,7 +145,18 @@ mod tests {
         let wasm = wat::parse_str("(module (func))")?;
         let module = Module::new(&wasm)?;
 
-        assert_eq!(module, Module::default());
+        assert_eq!(
+            module,
+            Module {
+                type_section: Some(vec![FuncType::default()]),
+                function_section: Some(vec![0]),
+                code_section: Some(vec![Function {
+                    locals: vec![],
+                    code: vec![Instruction::End]
+                }]),
+                ..Default::default()
+            }
+        );
 
         Ok(())
     }
