@@ -18,6 +18,8 @@ impl Module {
         let (input, _) = tag(b"\0asm")(input)?;
         let (input, version) = le_u32(input)?;
 
+        assert_eq!(version, 1, "Invalid version");
+
         let module = Self {
             version,
             ..Default::default()
