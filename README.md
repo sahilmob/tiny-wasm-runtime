@@ -9,5 +9,6 @@ It can decode the following:
 - WASM magic bytes and version (Module Header).
 - An Empty Module.
 - Section Header.
+- Initial Section Decoding.
 
 [Original Guide](https://skanehira.github.io/writing-a-wasm-runtime-in-rust)
