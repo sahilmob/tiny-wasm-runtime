@@ -1,0 +1,12 @@
+use num_derive::FromPrimitive;
+
+#[derive(Debug, PartialEq, Eq, FromPrimitive)]
+pub enum SectionCode {
+    Type = 0x01,
+    Import = 0x02,
+    Function = 0x03,
+    Memory = 0x04,
+    Export = 0x05,
+    Code = 0x06,
+    Data = 0x07,
+}

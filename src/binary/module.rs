@@ -1,4 +1,13 @@
-use nom::{IResult, bytes::complete::tag, number::complete::le_u32};
+use nom::{
+    IResult,
+    bytes::complete::tag,
+    number::complete::{le_u8, le_u32},
+    sequence::pair,
+};
+use nom_leb128::leb128_u32;
+use num_traits::FromPrimitive;
+
+use crate::binary::section::SectionCode;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Module {
@@ -18,7 +27,7 @@ impl Module {
         let (input, _) = tag(b"\0asm")(input)?;
         let (input, version) = le_u32(input)?;
 
-        assert_eq!(version, 1, "Invalid version");
+        assert_eq!(version, 1, "invalid version. expected 1 got {}", version);
 
         let module = Self {
             version,
@@ -26,6 +35,18 @@ impl Module {
         };
 
         Ok((input, module))
+    }
+
+    fn decode_section_header(input: &[u8]) -> IResult<&[u8], (SectionCode, u32)> {
+        let (input, (code, size)) = pair(le_u8, leb128_u32)(input)?;
+
+        Ok((
+            input,
+            (
+                SectionCode::from_u8(code).expect("unexpected section code"),
+                size,
+            ),
+        ))
     }
 }
 
@@ -46,6 +67,16 @@ mod tests {
     #[test]
     fn decode_simplest_module() -> Result<()> {
         let wasm = wat::parse_str("(module)")?;
+        let module = Module::new(&wasm)?;
+
+        assert_eq!(module, Module::default());
+
+        Ok(())
+    }
+
+    #[test]
+    fn decode_simplest_func() -> Result<()> {
+        let wasm = wat::parse_str("(module (func))")?;
         let module = Module::new(&wasm)?;
 
         assert_eq!(module, Module::default());
