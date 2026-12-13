@@ -1,6 +1,6 @@
 ## Tiny WASM Runtime
 
-#### A Rust Implementation for a simple WASM runtime to understand how does WASM and bytecode interprets works. It uses [nom](https://docs.rs/nom/latest/nom/) -- a parser combinator library-- under the hood to parse the WASM bytecode.
+#### A Rust Implementation for a simple WASM runtime to understand how WASM and bytecode interpreters work. It uses [nom](https://docs.rs/nom/latest/nom/) -- a parser combinator library-- under the hood to parse the WASM bytecode.
 
 #### Current Status:
 
