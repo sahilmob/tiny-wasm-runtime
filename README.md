@@ -10,5 +10,6 @@ It can decode the following:
 - An Empty Module.
 - Section Header.
 - Initial Section Decoding.
+- Function Arguments.
 
 [Original Guide](https://skanehira.github.io/writing-a-wasm-runtime-in-rust)

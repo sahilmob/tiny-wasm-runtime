@@ -1,6 +1,7 @@
 use nom::{
     IResult,
     bytes::complete::{tag, take},
+    multi::many0,
     number::complete::{le_u8, le_u32},
     sequence::pair,
 };
@@ -10,7 +11,7 @@ use num_traits::FromPrimitive;
 use crate::binary::{
     intstruction::Instruction,
     section::SectionCode,
-    types::{FuncType, Function},
+    types::{FuncType, Function, ValueType},
 };
 
 #[derive(Debug, PartialEq, Eq)]
@@ -86,9 +87,34 @@ fn decode_section_header(input: &[u8]) -> IResult<&[u8], (SectionCode, u32)> {
 }
 
 fn decode_type_section(input: &[u8]) -> IResult<&[u8], Vec<FuncType>> {
-    let func_types = vec![FuncType::default()];
+    let mut func_types = vec![];
+    let (mut input, count) = leb128_u32(input)?;
+
+    for _ in 0..count {
+        let (rest, _) = le_u8(input)?;
+        let mut func = FuncType::default();
+
+        let (rest, size) = leb128_u32(rest)?;
+        let (rest, types) = take(size)(rest)?;
+        let (_, types) = many0(decode_value_type)(types)?;
+        func.params = types;
+
+        let (rest, size) = leb128_u32(rest)?;
+        let (rest, types) = take(size)(rest)?;
+        let (_, types) = many0(decode_value_type)(types)?;
+        func.results = types;
+
+        func_types.push(func);
+        input = rest;
+    }
 
     Ok((&[], func_types))
+}
+
+fn decode_value_type(input: &[u8]) -> IResult<&[u8], ValueType> {
+    let (input, value_type) = le_u8(input)?;
+
+    Ok((input, value_type.into()))
 }
 
 fn decode_function_section(input: &[u8]) -> IResult<&[u8], Vec<u32>> {
@@ -149,6 +175,30 @@ mod tests {
             module,
             Module {
                 type_section: Some(vec![FuncType::default()]),
+                function_section: Some(vec![0]),
+                code_section: Some(vec![Function {
+                    locals: vec![],
+                    code: vec![Instruction::End]
+                }]),
+                ..Default::default()
+            }
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn decode_func_params() -> Result<()> {
+        let wasm = wat::parse_str("(module (func (param i32 i64)))")?;
+        let module = Module::new(&wasm)?;
+
+        assert_eq!(
+            module,
+            Module {
+                type_section: Some(vec![FuncType {
+                    params: vec![ValueType::I32, ValueType::I64],
+                    results: vec![]
+                }]),
                 function_section: Some(vec![0]),
                 code_section: Some(vec![Function {
                     locals: vec![],
