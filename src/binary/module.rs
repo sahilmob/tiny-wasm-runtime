@@ -25,7 +25,7 @@ pub struct Module {
 }
 
 impl Module {
-    fn new(input: &[u8]) -> anyhow::Result<Self> {
+    pub fn new(input: &[u8]) -> anyhow::Result<Self> {
         let (_, module) =
             Module::decode(input).map_err(|e| anyhow::anyhow!("Failed to parse wasm: {}", e))?;
 

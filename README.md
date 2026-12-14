@@ -14,4 +14,6 @@ It can decode the following:
 - Function Locals.
 - Locals.get, i32.add, and End Instructions
 
+It has basic function execution mechanism e.g. i32 addition.
+
 [Original Guide](https://skanehira.github.io/writing-a-wasm-runtime-in-rust)
