@@ -11,7 +11,7 @@ use num_traits::FromPrimitive;
 use crate::binary::{
     intstruction::Instruction,
     section::SectionCode,
-    types::{FuncType, Function, ValueType},
+    types::{FuncType, Function, FunctionLocal, ValueType},
 };
 
 #[derive(Debug, PartialEq, Eq)]
@@ -132,12 +132,39 @@ fn decode_function_section(input: &[u8]) -> IResult<&[u8], Vec<u32>> {
 }
 
 fn decode_code_section(input: &[u8]) -> IResult<&[u8], Vec<Function>> {
-    let functions = vec![Function {
-        locals: vec![],
-        code: vec![Instruction::End],
-    }];
+    let mut functions = vec![];
+
+    let (mut input, count) = leb128_u32(input)?;
+
+    for _ in 0..count {
+        let (rest, body_size) = leb128_u32(input)?;
+        let (rest, body) = take(body_size)(rest)?;
+        let (_, body) = decode_function_body(body)?;
+        functions.push(body);
+        input = rest;
+    }
 
     Ok((&[], functions))
+}
+
+fn decode_function_body(input: &[u8]) -> IResult<&[u8], Function> {
+    let mut body = Function::default();
+
+    let (mut input, count) = leb128_u32(input)?;
+
+    for _ in 0..count {
+        let (rest, type_count) = leb128_u32(input)?;
+        let (rest, value_type) = le_u8(rest)?;
+        body.locals.push(FunctionLocal {
+            type_count,
+            value_type: value_type.into(),
+        });
+        input = rest;
+    }
+
+    body.code = vec![Instruction::End];
+
+    return Ok((&[], body));
 }
 
 impl Default for Module {
@@ -209,6 +236,34 @@ mod tests {
             }
         );
 
+        Ok(())
+    }
+
+    #[test]
+    fn decode_func_local() -> Result<()> {
+        let wasm = wat::parse_file("src/fixtures/func_local.wat")?;
+        let module = Module::new(&wasm)?;
+        assert_eq!(
+            module,
+            Module {
+                type_section: Some(vec![FuncType::default()]),
+                function_section: Some(vec![0]),
+                code_section: Some(vec![Function {
+                    locals: vec![
+                        FunctionLocal {
+                            type_count: 1,
+                            value_type: ValueType::I32,
+                        },
+                        FunctionLocal {
+                            type_count: 2,
+                            value_type: ValueType::I64,
+                        },
+                    ],
+                    code: vec![Instruction::End],
+                }]),
+                ..Default::default()
+            }
+        );
         Ok(())
     }
 }

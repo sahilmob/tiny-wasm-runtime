@@ -11,5 +11,6 @@ It can decode the following:
 - Section Header.
 - Initial Section Decoding.
 - Function Arguments.
+- Function Locals.
 
 [Original Guide](https://skanehira.github.io/writing-a-wasm-runtime-in-rust)
