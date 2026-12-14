@@ -91,7 +91,8 @@ fn decode_type_section(input: &[u8]) -> IResult<&[u8], Vec<FuncType>> {
     let (mut input, count) = leb128_u32(input)?;
 
     for _ in 0..count {
-        let (rest, _) = le_u8(input)?;
+        let (rest, id) = le_u8(input)?;
+        assert_eq!(id, 0x60);
         let mut func = FuncType::default();
 
         let (rest, size) = leb128_u32(rest)?;
