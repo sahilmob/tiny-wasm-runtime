@@ -2,4 +2,5 @@
 pub enum Instruction {
     LocalGet(u32),
     End,
+    I32Add,
 }

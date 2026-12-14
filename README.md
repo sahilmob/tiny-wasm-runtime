@@ -12,5 +12,6 @@ It can decode the following:
 - Initial Section Decoding.
 - Function Arguments.
 - Function Locals.
+- Locals.get, i32.add, and End Instructions
 
 [Original Guide](https://skanehira.github.io/writing-a-wasm-runtime-in-rust)
