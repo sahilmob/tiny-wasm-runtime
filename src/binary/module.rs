@@ -12,7 +12,7 @@ use crate::binary::{
     intstruction::Instruction,
     opcode::Opcode,
     section::SectionCode,
-    types::{FuncType, Function, FunctionLocal, ValueType},
+    types::{Export, ExportDesc, FuncType, Function, FunctionLocal, ValueType},
 };
 
 #[derive(Debug, PartialEq, Eq)]
@@ -22,6 +22,7 @@ pub struct Module {
     pub type_section: Option<Vec<FuncType>>,
     pub function_section: Option<Vec<u32>>,
     pub code_section: Option<Vec<Function>>,
+    pub export_section: Option<Vec<Export>>,
 }
 
 impl Module {
@@ -63,6 +64,10 @@ impl Module {
                             let (_, code) = decode_code_section(content)?;
                             module.code_section = Some(code);
                         }
+                        SectionCode::Export => {
+                            let (_, exports) = decode_export_section(content)?;
+                            module.export_section = Some(exports);
+                        }
                         _ => {}
                     }
 
@@ -78,6 +83,7 @@ impl Module {
 
 fn decode_section_header(input: &[u8]) -> IResult<&[u8], (SectionCode, u32)> {
     let (input, (code, size)) = pair(le_u8, leb128_u32)(input)?;
+    dbg!("code: {}", code);
     Ok((
         input,
         (
@@ -188,6 +194,27 @@ fn decode_instructions(input: &[u8]) -> IResult<&[u8], Instruction> {
     Ok((rest, inst))
 }
 
+fn decode_export_section(input: &[u8]) -> IResult<&[u8], Vec<Export>> {
+    let (mut input, count) = leb128_u32(input)?;
+    let mut exports = vec![];
+
+    for _ in 0..count {
+        let (rest, name_len) = leb128_u32(input)?;
+        let (rest, name_bytes) = take(name_len)(rest)?;
+        let name = String::from_utf8(name_bytes.to_vec()).expect("invalid utf-8 string"); // 4
+        let (rest, export_kind) = le_u8(rest)?;
+        let (rest, idx) = leb128_u32(rest)?;
+        let desc = match export_kind {
+            0x00 => ExportDesc::Func(idx),
+            _ => unimplemented!("unsupported export kind: {:X}", export_kind),
+        };
+        exports.push(Export { name, desc });
+        input = rest;
+    }
+
+    Ok((input, exports))
+}
+
 impl Default for Module {
     fn default() -> Self {
         Self {
@@ -196,6 +223,7 @@ impl Default for Module {
             type_section: None,
             function_section: None,
             code_section: None,
+            export_section: None,
         }
     }
 }
@@ -308,6 +336,10 @@ mod tests {
                         Instruction::I32Add,
                         Instruction::End
                     ],
+                }]),
+                export_section: Some(vec![Export {
+                    name: "add".into(),
+                    desc: ExportDesc::Func(0),
                 }]),
                 ..Default::default()
             }
