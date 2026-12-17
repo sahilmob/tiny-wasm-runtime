@@ -9,11 +9,17 @@ It can decode the following:
 - WASM magic bytes and version (Module Header).
 - An Empty Module.
 - Section Header.
-- Initial Section Decoding.
-- Function Arguments.
+- Type, function, code, and function export sections.
+- Function parameter and result types.
 - Function Locals.
-- Locals.get, i32.add, and End Instructions
+- `local.get`, `i32.add`, `call`, and `end` instructions.
 
-It has basic function execution mechanism e.g. i32 addition.
+It's capable of:
+
+- Executing i32 Addition
+- Calling exported functions by name.
+
+This runtime implements a subset of WebAssembly; export decoding currently
+supports function exports only.
 
 [Original Guide](https://skanehira.github.io/writing-a-wasm-runtime-in-rust)
